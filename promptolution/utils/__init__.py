@@ -17,6 +17,7 @@ from promptolution.utils.prompt_creation import (
 )
 from promptolution.utils.templates import (
     CAPO_CROSSOVER_TEMPLATE,
+    CAPO_JDE_TEMPLATE,
     CAPO_FEWSHOT_TEMPLATE,
     CAPO_MUTATION_TEMPLATE,
     DEFAULT_SYS_PROMPT,
@@ -49,6 +50,7 @@ __all__ = [
     "create_prompts_from_samples",
     "create_prompts_from_task_description",
     "CAPO_CROSSOVER_TEMPLATE",
+    "CAPO_JDE_TEMPLATE",
     "CAPO_FEWSHOT_TEMPLATE",
     "CAPO_MUTATION_TEMPLATE",
     "DEFAULT_SYS_PROMPT",

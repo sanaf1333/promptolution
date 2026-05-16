@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 
 from promptolution.helpers import FirstOccurrencePredictor, MarkerBasedPredictor
 
@@ -121,17 +120,26 @@ def test_sequence_return_with_classifiers(mock_downstream_llm, mock_df):
     assert "I love this product!" in sequences[0]
 
 
-def test_invalid_class_labels(mock_downstream_llm):
-    """Test that classifier raises an assertion error for invalid class labels."""
-    # Classes should be lowercase
-    invalid_classes = ["Positive", "Neutral", "Negative"]
+def test_first_occurrence_normalizes_class_labels(mock_downstream_llm):
+    """FirstOccurrencePredictor should normalize labels instead of requiring lowercase-only input."""
+    predictor = FirstOccurrencePredictor(llm=mock_downstream_llm, classes=["Positive", "No Emotion", "3"])
+    assert predictor.classes == ["positive", "no emotion", "3"]
 
-    # Should raise an assertion error
-    with pytest.raises(AssertionError):
-        FirstOccurrencePredictor(llm=mock_downstream_llm, classes=invalid_classes)
 
-    with pytest.raises(AssertionError):
-        MarkerBasedPredictor(llm=mock_downstream_llm, classes=invalid_classes)
+def test_first_occurrence_handles_multiword_and_numeric_labels(mock_downstream_llm):
+    """The extractor should handle multiword labels like 'no emotion' and numeric labels."""
+    predictor = FirstOccurrencePredictor(llm=mock_downstream_llm, classes=["emotion", "no emotion", "1", "2"])
+
+    preds = predictor._extract_preds(
+        [
+            "no emotion",
+            "The correct label is no emotion.",
+            "2",
+            "Answer: 1",
+        ]
+    )
+
+    assert preds == ["no emotion", "no emotion", "2", "1"]
 
 
 def test_marker_based_missing_markers(mock_downstream_llm):
@@ -141,6 +149,6 @@ def test_marker_based_missing_markers(mock_downstream_llm):
     # When markers are missing, it should default to first class
     prompts = ["Classify:"]
     xs = ["Missing markers"]
-    preds, seqs = classifier.predict(prompts, xs)
+    preds, _ = classifier.predict(prompts, xs)
 
     assert preds[0] == "will"  # Should default to first class

@@ -21,6 +21,7 @@ from promptolution.helpers import (
     run_optimization,
 )
 from promptolution.optimizers.capo import CAPO
+from promptolution.optimizers.capo_jde import CAPOjDE
 from promptolution.optimizers.evoprompt_de import EvoPromptDE
 from promptolution.optimizers.evoprompt_ga import EvoPromptGA
 from promptolution.optimizers.opro import OPRO
@@ -405,6 +406,10 @@ def test_get_optimizer_variants():
     opt = get_optimizer(pred, MockLLM(), task, optimizer="capo", config=cfg)
 
     assert isinstance(opt, CAPO)
+
+    opt2 = get_optimizer(pred, MockLLM(), task, optimizer="capo_jde", config=cfg)
+
+    assert isinstance(opt2, CAPOjDE)
 
     opt3 = get_optimizer(pred, MockLLM(), task, optimizer="evopromptde", config=cfg)
 

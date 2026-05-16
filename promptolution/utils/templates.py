@@ -175,6 +175,37 @@ Prompt: <instruction>
 Return the new prompt in the following format:
 <prompt>new prompt</prompt>"""
 
+CAPO_JDE_TEMPLATE = """You are improving a prompt for the following task: <task_desc>
+
+Use a self-adaptive differential evolution style update to produce one improved trial prompt.
+
+Target prompt:
+<target>
+
+Reference prompt A:
+<prompt1>
+
+Reference prompt B:
+<prompt2>
+
+Reference prompt C:
+<prompt3>
+
+Control parameters:
+- F = <f>
+- CR = <cr>
+
+Instructions:
+1. Preserve the core task requirements and output format constraints from the target prompt.
+2. Identify useful semantic and stylistic differences between Reference prompt A and Reference prompt B.
+3. Apply the strongest improvements with intensity proportional to F.
+4. Keep roughly (1 - CR) of the target prompt's structure and wording, and inject stronger ideas from the reference prompts with strength proportional to CR.
+5. Use Reference prompt C as an additional donor to improve clarity, robustness to spelling variation, and label accuracy.
+6. Return one coherent prompt only.
+
+Return the final prompt in the following format:
+<prompt>new prompt</prompt>"""
+
 
 default_prompts = [
     "Give me your response within <final_answer> tags.",

@@ -20,6 +20,7 @@ def build_few_shot_examples(
     if num_examples == 0:
         return []
 
+    num_examples = min(num_examples, len(optimizer.df_few_shots))
     few_shot_samples = optimizer.df_few_shots.sample(num_examples, replace=False)
     sample_inputs = few_shot_samples[optimizer.task.x_column].values.astype(str)
     sample_targets = few_shot_samples[optimizer.task.y_column].values
@@ -50,6 +51,32 @@ def build_few_shot_examples(
     return few_shots
 
 
+def normalize_few_shot_count(
+    few_shots: List[str],
+    optimizer,
+    instruction: Optional[str] = None,
+) -> List[str]:
+    """Enforce zero-shot or fixed-shot regimes for CAPO-style optimizers."""
+    fixed_shots = getattr(optimizer, "fixed_shots", None)
+    if fixed_shots is None:
+        return few_shots[: optimizer.upper_shots]
+
+    if fixed_shots == 0:
+        return []
+
+    normalized = list(few_shots[:fixed_shots])
+    if len(normalized) < fixed_shots:
+        normalized.extend(
+            build_few_shot_examples(
+                instruction=instruction or "",
+                num_examples=fixed_shots - len(normalized),
+                optimizer=optimizer,
+            )
+        )
+
+    return normalized[:fixed_shots]
+
+
 def perform_crossover(
     parents: List[Prompt],
     optimizer,
@@ -72,6 +99,7 @@ def perform_crossover(
         combined_few_shots = mother.few_shots + father.few_shots
         num_few_shots = (len(mother.few_shots) + len(father.few_shots)) // 2
         offspring_few_shot = random.sample(combined_few_shots, num_few_shots) if combined_few_shots else []
+        offspring_few_shot = normalize_few_shot_count(offspring_few_shot, optimizer)
         offspring_few_shots.append(offspring_few_shot)
 
     child_instructions = optimizer.meta_llm.get_response(crossover_prompts)
@@ -111,6 +139,7 @@ def perform_mutation(
             new_few_shots = prompt.few_shots
 
         random.shuffle(new_few_shots)
+        new_few_shots = normalize_few_shot_count(new_few_shots, optimizer, instruction=new_instruction)
         mutated.append(Prompt(new_instruction, new_few_shots))
 
     return mutated

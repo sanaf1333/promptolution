@@ -16,7 +16,12 @@ if TYPE_CHECKING:  # pragma: no cover
     from promptolution.utils.test_statistics import TestStatistics
 
 from promptolution.optimizers.base_optimizer import BaseOptimizer
-from promptolution.utils.capo_utils import build_few_shot_examples, perform_crossover, perform_mutation
+from promptolution.utils.capo_utils import (
+    build_few_shot_examples,
+    normalize_few_shot_count,
+    perform_crossover,
+    perform_mutation,
+)
 from promptolution.utils.logging import get_logger
 from promptolution.utils.prompt import Prompt, sort_prompts_by_scores
 from promptolution.utils.templates import CAPO_CROSSOVER_TEMPLATE, CAPO_MUTATION_TEMPLATE
@@ -45,6 +50,7 @@ class CAPO(BaseOptimizer):
         mutation_template: Optional[str] = None,
         crossovers_per_iter: int = 4,
         upper_shots: int = 5,
+        fixed_shots: Optional[int] = None,
         max_n_blocks_eval: int = 10,
         test_statistic: "TestStatistics" = "paired_t_test",
         alpha: float = 0.2,
@@ -84,6 +90,7 @@ class CAPO(BaseOptimizer):
 
         self.crossovers_per_iter = crossovers_per_iter
         self.upper_shots = upper_shots
+        self.fixed_shots = fixed_shots
         self.max_n_blocks_eval = max_n_blocks_eval
         self.test_statistic = get_test_statistic_func(test_statistic)
         self.alpha = alpha
@@ -124,12 +131,13 @@ class CAPO(BaseOptimizer):
         """Initialize the population of Prompt objects from initial instructions."""
         population = []
         for prompt in initial_prompts:
-            num_examples = random.randint(0, self.upper_shots)
+            num_examples = self.fixed_shots if self.fixed_shots is not None else random.randint(0, self.upper_shots)
             few_shots = build_few_shot_examples(
                 instruction=prompt.instruction,
                 num_examples=num_examples,
                 optimizer=self,
             )
+            few_shots = normalize_few_shot_count(few_shots, self, instruction=prompt.instruction)
             population.append(Prompt(prompt.instruction, few_shots))
 
         return population
